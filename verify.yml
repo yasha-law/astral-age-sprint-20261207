@@ -1,0 +1,38 @@
+# Local verification checklist for astral-age-sprint-20261207
+
+Run before submitting. Every item must pass.
+
+```sh
+cd <repo root>
+
+# 1. video.mp4: 30-90 s, vertical, H.264 + audio, <= 100 MiB
+ffprobe -v error -show_entries format=duration,size \
+  -show_entries stream=codec_type,codec_name,width,height \
+  -of default=noprint_wrappers=1 video.mp4
+#    expect: duration 30.000000, size < 104857600,
+#    video h264 1080x1920, audio aac
+
+# 2. keyframes.jpg: 1004x886, <= 1 MiB, made with the rules' exact commands
+ffprobe -v error -select_streams v:0 \
+  -show_entries stream=width,height -of csv=p=0 keyframes.jpg
+ls -l keyframes.jpg
+#    expect: 1004,886 and size <= 1048576
+
+# 3. main.py runs with stdlib only and produces entry.png
+rm -rf /tmp/astral-out && mkdir -p /tmp/astral-out
+MAKEFUN_OUTPUT_DIR=/tmp/astral-out python3 main.py
+ls -l /tmp/astral-out/entry.png
+#    expect: prints /tmp/astral-out/entry.png and the file exists
+
+# 4. No still-*.png intermediates in the repo
+ls still-*.png 2>/dev/null && echo "FAIL: stills present" || echo "ok: no stills"
+
+# 5. Repo contains exactly one entrypoint (main.py, no main.ts)
+ls main.py main.ts
+#    expect: main.py exists, main.ts does not
+```
+
+Verified 2026-12-07 (see BUILD_LOG.md): all items passed.
+- video.mp4: 30.0 s, 1080x1920, h264 + aac, 27,183,143 bytes
+- keyframes.jpg: 1004x886, 228,177 bytes
+- main.py: prints the output path, entry.png produced in temp dir
